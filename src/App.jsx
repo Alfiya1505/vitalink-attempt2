@@ -18,10 +18,10 @@ export default function App(){
  const rows=useMemo(()=>analyze(s),[s]),recs=useMemo(()=>redistribute(s,rows),[s,rows]),exp=useMemo(()=>expiry(s,rows),[s,rows]),proc=useMemo(()=>procurement(s,rows),[s,rows]);
  const P={s,d,rows,recs,exp,proc,go,chat,setChat};
  const enter=()=>{location.hash='app';scrollTo(0,0);setView('app')};
- if(view==='landing')return <Suspense fallback={null}><Landing onEnter={enter}/></Suspense>;
- return <div className="shell"><nav aria-label="Main"><div className="brand"><i/>VITALINK</div><button className="home" onClick={()=>{location.hash='';setView('landing')}}>← Story</button><small>The right medicine. The right place. Before it's needed.</small>
+ if(view==='landing')return <Suspense fallback={<div className="loading" role="status">Loading VITALINK story…</div>}><Landing onEnter={enter}/></Suspense>;
+ return <div className="shell"><a className="skip" href="#workspace-main">Skip to workspace</a><nav aria-label="Main navigation"><div className="brand"><i aria-hidden="true"/>VITALINK</div><button className="home" onClick={()=>{location.hash='';setView('landing')}}>← Story</button><small>The right medicine. The right place. Before it's needed.</small>
   {TABS.map(([k,l])=><button key={k} aria-current={tab===k?'page':undefined} onClick={()=>go(k)}>{l}</button>)}</nav>
-  <main><div className="sim-banner">Simulated data only — no real hospital integration or clinical deployment.</div>
+  <main id="workspace-main" tabIndex="-1"><div className="sim-banner">Simulated data only — no real hospital integration or clinical deployment.</div><h1 className="sr">VITALINK healthcare supply intelligence workspace</h1>
    {tab==='command'&&<Command {...P}/>}{tab==='risk'&&<Risk {...P}/>}{tab==='exchange'&&<Exchange {...P}/>}{tab==='expiry'&&<Expiry {...P}/>}
    {tab==='catalogue'&&<Catalogue {...P}/>}{tab==='network'&&<Network {...P}/>}{tab==='procure'&&<Procure {...P}/>}{tab==='sim'&&<Sim {...P}/>}{tab==='desk'&&<Desk {...P}/>}
    {s.msg&&<div className={'toast'+(s.msg.ok?'':' bad')} role="status" aria-live="polite">{s.msg.text}</div>}</main></div>}

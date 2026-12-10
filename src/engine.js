@@ -39,10 +39,12 @@ export function redistribute(st,rows){const out=[];
  return out.filter(o=>!hidden.includes(o.key)).sort((a,b)=>(b.destRisk==='critical')-(a.destRisk==='critical')||b.qty-a.qty)};
 export function validateTransfer(st,t){
  if(!t||t.status!=='approved')return 'Transfer is not in an approved state.';
- for(const p of t.picks){const b=st.inv[t.from][t.m].find(x=>x.id===p.id);if(!b||p.qty<=0||b.qty<p.qty)return `Batch ${p.id} no longer has ${p.qty} units available.`}
+ if(!FAC.some(f=>f.id===t.from)||!FAC.some(f=>f.id===t.to)||t.from===t.to||!MEDS.some(m=>m.id===t.m)||!Number.isSafeInteger(t.qty)||t.qty<=0||!Array.isArray(t.picks)||!t.picks.length)return 'Transfer details are invalid.';
+ if(t.picks.some(p=>!p||typeof p.id!=='string'||!Number.isSafeInteger(p.qty)||p.qty<=0)||new Set(t.picks.map(p=>p.id)).size!==t.picks.length||t.picks.reduce((n,p)=>n+p.qty,0)!==t.qty)return 'Transfer quantities do not match selected batches.';
+ for(const p of t.picks){const b=st.inv[t.from][t.m].find(x=>x.id===p.id);if(!b||b.exp!==p.exp||b.exp<=0||b.qty<p.qty)return `Batch ${p.id} no longer has ${p.qty} valid units available.`}
  const r=analyze(st).find(x=>x.f===t.from&&x.m===t.m);
- if(r.stock-t.qty<r.safety)return 'Blocked: transfer would breach source safety stock.';return null}
-export function applyTransfer(inv,t){const n=JSON.parse(JSON.stringify(inv));
+ if(!r||r.stock-t.qty<r.safety)return 'Blocked: transfer would breach source safety stock.';return null}
+export function applyTransfer(inv,t){const n=structuredClone(inv);
  t.picks.forEach(p=>{const b=n[t.from][t.m].find(x=>x.id===p.id);b.qty-=p.qty;
   const id=p.id+'-T',e=n[t.to][t.m].find(x=>x.id===id);if(e)e.qty+=p.qty;else n[t.to][t.m].push({id,qty:p.qty,exp:p.exp})});
  n[t.from][t.m]=n[t.from][t.m].filter(b=>b.qty>0);return n}
